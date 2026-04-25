@@ -35,8 +35,7 @@ typedef enum {
   NICOLA_STATE_S2_M,
   NICOLA_STATE_S3_O,
   NICOLA_STATE_S4_MO,
-  NICOLA_STATE_S5_OM,
-  NICOLA_STATE_S6_OO
+  NICOLA_STATE_S5_OM
 } nicola_state_t;
 
 static nicola_state_t nicola_int_state = NICOLA_STATE_S1_INIT;
@@ -47,11 +46,6 @@ static uint16_t nicola_o_time;
 static bool nicola_m_pressed;
 static bool nicola_o_pressed;
 static bool nicola_om_pressed;
-
-static int nicola_o2_key;
-static uint16_t nicola_o2_time;
-static bool nicola_o2_pressed;
-static bool nicola_oo_pressed;
 
 #define NICOLA_MAX_PENDING_EVENTS 8
 typedef struct {
@@ -79,14 +73,10 @@ void keypress_timer_expired(void);
 void nicola_m_press(void);
 void nicola_o_press(void);
 void nicola_om_press(void);
-void nicola_o2_press(void);
-void nicola_oo_press(void);
 
 void nicola_m_release(void);
 void nicola_o_release(void);
 void nicola_om_release(void);
-void nicola_o2_release(void);
-void nicola_oo_release(void);
 
 void nicola_release_guard(void);
 
@@ -140,9 +130,6 @@ void nicola_clear(void) {
         case NICOLA_STATE_S5_OM:
             nicola_om_release();
             break;
-        case NICOLA_STATE_S6_OO:
-            nicola_oo_release();
-            break;
     }
     nicola_int_state = NICOLA_STATE_S1_INIT;
 }
@@ -159,9 +146,6 @@ void nicola_trigger(void) {
         case NICOLA_STATE_S4_MO:
         case NICOLA_STATE_S5_OM:
             nicola_om_press();
-            break;
-        case NICOLA_STATE_S6_OO:
-            nicola_oo_press();
             break;
     }
 }
@@ -229,19 +213,20 @@ void nicola_release_guard(void) {
     if(nicola_o_pressed) {
         nicola_o_release();
     }
-    if(nicola_o2_pressed) {
-        nicola_o2_release();
-    }
     if(nicola_om_pressed) {
         nicola_om_release();
     }
-    if(nicola_oo_pressed) {
-        nicola_oo_release();
-    }
 }
+
+bool nicola_ctrl_event = false;
 
 void nicola_m_press(void) {
     nicola_release_guard();
+
+    uint8_t saved_mods = get_mods();
+    uint8_t ctrl_mask  = MOD_BIT(KC_LCTRL) | MOD_BIT(KC_RCTRL);
+    nicola_ctrl_event = saved_mods & ctrl_mask;
+
     switch(nicola_m_key) {
         case NG_Q   : register_code(KC_DOT); break; // "."
         case NG_W   : register_code(KC_K);register_code(KC_A); break; // "ka"
@@ -284,7 +269,15 @@ void nicola_m_press(void) {
 
         case NG_E_Q   : register_code(KC_Q); break;
         case NG_E_W   : register_code(KC_W); break;
-        case NG_E_E   : register_code(KC_E); break;
+        case NG_E_E   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_UP);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_E);
+            }
+            break;
         case NG_E_R   : register_code(KC_R); break;
         case NG_E_T   : register_code(KC_T); break;
         case NG_E_Y   : register_code(KC_Y); break;
@@ -297,11 +290,44 @@ void nicola_m_press(void) {
         case NG_E_BSLS: register_code(KC_BSPC); break;
 
         case NG_E_A   : register_code(KC_A); break;
-        case NG_E_S   : register_code(KC_S); break;
-        case NG_E_D   : register_code(KC_D); break;
+        case NG_E_S   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_LEFT);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_S);
+            }
+            break;
+        case NG_E_D   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_RIGHT);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_D);
+            }
+            break;
         case NG_E_F   : register_code(KC_F); break;
-        case NG_E_G   : register_code(KC_G); break;
-        case NG_E_H   : register_code(KC_H); break;
+        case NG_E_G   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_DEL);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_G);
+            }
+            break;
+ 
+        case NG_E_H   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_BSPC);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_H);
+            }
+            break;
         case NG_E_J   : register_code(KC_J); break;
         case NG_E_K   : register_code(KC_K); break;
         case NG_E_L   : register_code(KC_L); break;
@@ -309,12 +335,28 @@ void nicola_m_press(void) {
         case NG_E_QUOT: register_code(KC_QUOT); break;
 
         case NG_E_Z   : register_code(KC_Z   ); break;
-        case NG_E_X   : register_code(KC_X   ); break;
+        case NG_E_X   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_DOWN);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_X);
+            }
+            break;
         case NG_E_C   : register_code(KC_C   ); break;
         case NG_E_V   : register_code(KC_V   ); break;
         case NG_E_B   : register_code(KC_B   ); break;
         case NG_E_N   : register_code(KC_N   ); break;
-        case NG_E_M   : register_code(KC_M   ); break;
+        case NG_E_M   :
+            if(nicola_ctrl_event) {
+                set_mods(saved_mods & ~ctrl_mask);
+                register_code(KC_ENT);
+                set_mods(saved_mods);
+            } else {
+                register_code(KC_M);
+            }
+            break;
         case NG_E_COMM: register_code(KC_COMM); break;
         case NG_E_DOT : register_code(KC_DOT ); break;
         case NG_E_SLSH: register_code(KC_SLSH); break;
@@ -374,7 +416,13 @@ void nicola_m_release(void) {
 
         case NG_E_Q   : unregister_code(KC_Q); break;
         case NG_E_W   : unregister_code(KC_W); break;
-        case NG_E_E   : unregister_code(KC_E); break;
+        case NG_E_E   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_UP);
+            } else {
+                unregister_code(KC_E);
+            }
+            break;
         case NG_E_R   : unregister_code(KC_R); break;
         case NG_E_T   : unregister_code(KC_T); break;
         case NG_E_Y   : unregister_code(KC_Y); break;
@@ -387,11 +435,36 @@ void nicola_m_release(void) {
         case NG_E_BSLS: unregister_code(KC_BSPC); break;
 
         case NG_E_A   : unregister_code(KC_A); break;
-        case NG_E_S   : unregister_code(KC_S); break;
-        case NG_E_D   : unregister_code(KC_D); break;
+        case NG_E_S   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_LEFT);
+            } else {
+                unregister_code(KC_S);
+            }
+            break;
+        case NG_E_D   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_RIGHT);
+            } else {
+                unregister_code(KC_D);
+            }
+            break;
         case NG_E_F   : unregister_code(KC_F); break;
-        case NG_E_G   : unregister_code(KC_G); break;
-        case NG_E_H   : unregister_code(KC_H); break;
+        case NG_E_G   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_DEL);
+            } else {
+                unregister_code(KC_G);
+            }
+            break;
+
+        case NG_E_H   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_BSPC);
+            } else {
+                unregister_code(KC_H);
+            }
+            break;
         case NG_E_J   : unregister_code(KC_J); break;
         case NG_E_K   : unregister_code(KC_K); break;
         case NG_E_L   : unregister_code(KC_L); break;
@@ -399,12 +472,24 @@ void nicola_m_release(void) {
         case NG_E_QUOT: unregister_code(KC_QUOT); break;
 
         case NG_E_Z   : unregister_code(KC_Z   ); break;
-        case NG_E_X   : unregister_code(KC_X   ); break;
+        case NG_E_X   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_DOWN);
+            } else {
+                unregister_code(KC_X);
+            }
+            break;
         case NG_E_C   : unregister_code(KC_C   ); break;
         case NG_E_V   : unregister_code(KC_V   ); break;
         case NG_E_B   : unregister_code(KC_B   ); break;
         case NG_E_N   : unregister_code(KC_N   ); break;
-        case NG_E_M   : unregister_code(KC_M   ); break;
+        case NG_E_M   :
+            if(nicola_ctrl_event) {
+                unregister_code(KC_ENT);
+            } else {
+                unregister_code(KC_M);
+            }
+            break;
         case NG_E_COMM: unregister_code(KC_COMM); break;
         case NG_E_DOT : unregister_code(KC_DOT ); break;
         case NG_E_SLSH: unregister_code(KC_SLSH); break;
@@ -416,14 +501,19 @@ void nicola_m_release(void) {
     }
     nicola_m_pressed = false;
     nicola_m_key = KC_NO;
+    nicola_ctrl_event = false;
     nicola_flush_pending_events();
 }
 
 void nicola_o_press(void) {
     nicola_release_guard();
-    if(is_nicola_o_key(nicola_o_key)){
+
+    if(nicola_o_key == NG_SHFTL) {
         register_code(KC_SPC);
+    } else if(nicola_o_key == NG_SHFTR) {
+        register_code(KC_LANG1);
     }
+
     nicola_o_pressed = true;
     nicola_flush_pending_events();
 }
@@ -432,69 +522,19 @@ void nicola_o_release(void) {
     if(!nicola_o_pressed && is_nicola_o_key(nicola_o_key)) {
         nicola_o_press();
     }
-    if(nicola_o_key != 0) {
+
+    if(nicola_o_key == NG_SHFTL) {
         unregister_code(KC_SPC);
-    }
-    nicola_o_pressed = false;
-    nicola_o_key = KC_NO;
-    nicola_flush_pending_events();
-}
-
-void nicola_o2_press(void) {
-    nicola_release_guard();
-    if(is_nicola_o_key(nicola_o2_key)){
-        register_code(KC_SPC);
-    }
-    nicola_o2_pressed = true;
-    nicola_flush_pending_events();
-}
-
-void nicola_o2_release(void) {
-    if(!nicola_o2_pressed && is_nicola_o_key(nicola_o2_key)) {
-        nicola_o2_press();
-    }
-    if(nicola_o2_key != 0) {
-        unregister_code(KC_SPC);
-    }
-    nicola_o2_pressed = false;
-    nicola_o2_key = KC_NO;
-    nicola_flush_pending_events();
-}
-
-void nicola_oo_press(void) {
-    nicola_release_guard();
-    if(nicola_o_key == NG_SHFTR && nicola_o2_key == NG_SHFTL) {
-        register_code(KC_HENK); // Win
-        register_code(KC_LANG1); // Mac
+    } else if(nicola_o_key == NG_SHFTR) {
+        unregister_code(KC_LANG1);
         is_nicola = true;
         layer_on(nicola_layer);
     }
-    else if(nicola_o_key == NG_SHFTL && nicola_o2_key == NG_SHFTR) {
-        register_code(KC_MHEN); // Win
-        register_code(KC_LANG2); // Mac
-        is_nicola = false;
-        layer_off(nicola_layer);
-    }
-    nicola_oo_pressed = true;
-    nicola_flush_pending_events();
-}
 
-void nicola_oo_release(void) {
-    if(!nicola_oo_pressed && is_nicola_o_key(nicola_o_key) && is_nicola_o_key(nicola_o2_key)) {
-        nicola_oo_press();
-    }
-    if(nicola_o_key == NG_SHFTR && nicola_o2_key == NG_SHFTL) {
-        unregister_code(KC_LANG1); // Mac
-        unregister_code(KC_HENK); // Win
-    }
-    else if(nicola_o_key == NG_SHFTL && nicola_o2_key == NG_SHFTR) {
-        unregister_code(KC_LANG2); // Mac
-        unregister_code(KC_MHEN); // Win
-    }
-    nicola_oo_pressed = false;
-    nicola_o_key = KC_NO;
-    nicola_o2_key = KC_NO;
     nicola_flush_pending_events();
+
+    nicola_o_pressed = false;
+    nicola_o_key = KC_NO;
 }
 
 void nicola_om_press(void) {
@@ -873,30 +913,6 @@ bool process_nicola(uint16_t keycode, keyrecord_t *record) {
             nicola_om_release();
             nicola_int_state = NICOLA_STATE_S2_M;
             break;
-          case NICOLA_STATE_S6_OO:
-            // OOM
-            // timeout check
-            if(curr_time - nicola_o_time > TIMEOUT_THRESHOLD) {
-              // timeout => (output OO) => S2
-              nicola_oo_release();
-              nicola_int_state = NICOLA_STATE_S2_M;
-            } else {
-              // combo => three key judge
-              uint16_t t1 = nicola_o_time - nicola_o2_time;
-              uint16_t t2 = curr_time - nicola_o_time;
-              if(t1 < t2) {
-                // the O key in between is combo with the leading O key
-                // [OO]M
-                nicola_oo_release();
-                nicola_int_state = NICOLA_STATE_S2_M;
-              } else {
-                // the leading o key is single, the O key in between is combo with current key
-                // [O]OM
-                nicola_o2_release();
-                nicola_int_state = NICOLA_STATE_S5_OM;
-              }
-            }
-            break;
         }
         nicola_m_key = keycode;
         //nicola_m_mods = get_mods();
@@ -921,19 +937,8 @@ bool process_nicola(uint16_t keycode, keyrecord_t *record) {
               nicola_int_state = NICOLA_STATE_S4_MO;
             }
             break;
-          case NICOLA_STATE_S6_OO:
-                // just in case
-                nicola_o2_release();
           case NICOLA_STATE_S3_O:
-            // timeout check
-            if((curr_time - nicola_o_time <= TIMEOUT_THRESHOLD) && (nicola_o_key != keycode)) {
-                nicola_int_state = NICOLA_STATE_S6_OO;
-                nicola_o2_key = nicola_o_key;
-                nicola_o2_time = nicola_o_time;
-            } else {
-                // same behavior for time out and sequential stroke
-                nicola_o_release();
-            }
+            nicola_o_release();
             break;
           case NICOLA_STATE_S4_MO:
             // same behavior for time out and sequential stroke
@@ -1037,26 +1042,6 @@ bool process_nicola(uint16_t keycode, keyrecord_t *record) {
             } else if(nicola_m_key == keycode) {
               // O ON --> M ON --> M OFF (both O and M are output)
               nicola_om_release();
-              nicola_int_state = NICOLA_STATE_S1_INIT;
-            }
-            break;
-          case NICOLA_STATE_S6_OO:
-            if(nicola_o2_key == keycode) {
-              // O2 ON --> O ON --> O2 OFF
-              uint16_t t1 = nicola_o_time - nicola_o2_time;
-              uint16_t t2 = curr_time - nicola_o_time;
-              if(t1>=t2 && t2 < OVERLAP_THRESHOLD) {
-                // O2 ON --> O ON --> O2 OFF (O2 is output, but O is still open to combo)
-                nicola_o2_release();
-                nicola_int_state = NICOLA_STATE_S3_O;
-              } else {
-                // O2 ON --> O ON --> O2 OFF (O/O2 combo is output)
-                nicola_oo_release();
-                nicola_int_state = NICOLA_STATE_S1_INIT;
-              }
-            } else if(nicola_o_key == keycode) {
-              // O2 ON --> O ON --> O OFF (O/O2 combo is output)
-              nicola_oo_release();
               nicola_int_state = NICOLA_STATE_S1_INIT;
             }
             break;
